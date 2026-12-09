@@ -1,0 +1,117 @@
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+import { aiFaultFor, describeAiFailure, plainAiError } from "../src/lib/ai-failure.ts";
+
+// The sentences this produces appear on the customer panel, beside a
+// real customer's name. A fault in the wrong bucket sends somebody to
+// top up an account that is fine, or to wait out a key that will never
+// start working.
+
+test("the message that was on the panel becomes one instruction", () => {
+  // Verbatim from the screenshot, stray double full stop and all.
+  const described = describeAiFailure(
+    "OpenAI rejected the API key (401): Your API key has expired. Create a new API key to continue.. Check the key on the assistant's AI Configuration tab.",
+    "the score"
+  );
+  assert.equal(described.fault, "key_rejected");
+  assert.equal(
+    described.message,
+    "Your AI key is no longer working. Add a new one under Integrations to see the score."
+  );
+});
+
+test("no key at all is told apart from a key that stopped working", () => {
+  // Different sentences because they are different jobs: one person has
+  // never added a key, the other has one that needs replacing.
+  assert.equal(aiFaultFor("This assistant has no API key set."), "no_key");
+  assert.equal(aiFaultFor("Anthropic rejected the API key (401): invalid x-api-key"), "key_rejected");
+});
+
+test("out of credit is not reported as a rate limit", () => {
+  // Both arrive as 429. One is fixed with money and the other with a
+  // minute, so telling somebody to wait when their account is empty
+  // leaves them waiting forever.
+  assert.equal(
+    aiFaultFor("OpenAI rate-limited or out of credit (429): You exceeded your current quota"),
+    "no_credit"
+  );
+  assert.equal(
+    aiFaultFor("OpenAI rate-limited or out of credit (429): Rate limit reached for requests"),
+    "rate_limited"
+  );
+});
+
+test("a missing model is its own answer", () => {
+  assert.equal(
+    aiFaultFor("OpenAI does not have a model named for this assistant (404): The model gpt-9 does not exist"),
+    "model_missing"
+  );
+});
+
+test("a dropped connection is not blamed on the key", () => {
+  for (const message of ["fetch failed", "connect ETIMEDOUT", "socket hang up"]) {
+    assert.equal(aiFaultFor(message), "unreachable", message);
+  }
+});
+
+test("nothing at all falls through to unknown", () => {
+  assert.equal(aiFaultFor(null), "unknown");
+  assert.equal(aiFaultFor(""), "unknown");
+  assert.equal(aiFaultFor("   "), "unknown");
+});
+
+test("the thing that failed is named in the sentence", () => {
+  assert.ok(plainAiError("no_key", "the score").includes("the score"));
+  assert.ok(plainAiError("no_key", "a reply").includes("a reply"));
+});
+
+test("no message names a provider, a status code or a key", () => {
+  const faults = [
+    "no_key",
+    "key_rejected",
+    "no_credit",
+    "rate_limited",
+    "model_missing",
+    "unreachable",
+    "unknown",
+  ] as const;
+
+  for (const fault of faults) {
+    const message = plainAiError(fault, "the score");
+    assert.ok(message.length > 0, fault);
+    // Short enough for a line beside a customer's name.
+    assert.ok(message.length <= 100, `${fault} is too long: "${message}"`);
+
+    for (const word of [
+      "openai",
+      "anthropic",
+      "gemini",
+      "401",
+      "403",
+      "429",
+      "404",
+      "api key provided",
+      "sk-",
+      "token",
+    ]) {
+      assert.ok(
+        !message.toLowerCase().includes(word),
+        `${fault} says "${word}": "${message}"`
+      );
+    }
+  }
+});
+
+test("every fault has an instruction, not just a description", () => {
+  // "Something went wrong" is not an answer. Each of these either says
+  // what to do or says to try again.
+  for (const fault of ["no_key", "key_rejected", "no_credit", "model_missing"] as const) {
+    assert.ok(
+      /add|top it up|pick another/i.test(plainAiError(fault, "the score")),
+      `${fault} does not say what to do`
+    );
+  }
+  for (const fault of ["rate_limited", "unreachable", "unknown"] as const) {
+    assert.ok(/try again/i.test(plainAiError(fault, "the score")), `${fault} does not say to retry`);
+  }
+});
