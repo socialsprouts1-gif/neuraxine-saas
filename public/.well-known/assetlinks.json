@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.neurachat.app",
+      "sha256_cert_fingerprints": [
+        "36:65:B5:49:90:6B:2B:EE:28:03:E8:86:93:17:00:85:CA:5B:36:00:C2:4B:99:49:AC:DC:FB:D8:1E:10:4E:B0"
+      ]
+    }
+  }
+]

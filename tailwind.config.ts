@@ -86,8 +86,11 @@ const config: Config = {
           "100%": { backgroundPosition: "200% 0" },
         },
         borderSpin: {
-          "0%": { "--angle": "0deg" } as any,
-          "100%": { "--angle": "360deg" } as any,
+          // A custom property in a keyframe is valid CSS that Tailwind's
+          // keyframe type does not describe, so it is cast to a plain string
+          // map rather than to any.
+          "0%": { "--angle": "0deg" } as Record<string, string>,
+          "100%": { "--angle": "360deg" } as Record<string, string>,
         },
         scanLine: {
           "0%": { transform: "translateY(-100%)" },

@@ -1,0 +1,17 @@
+This is Neura Chat. It answers your WhatsApp and Instagram for you — day and night, even when you are asleep.
+
+Here is the problem. Customers message at eleven at night. They ask the same six questions. Price. Timing. Address. Is it available. And if nobody replies in ten minutes, they go to somebody who does.
+
+So here is what happens when a customer messages you now. The message arrives on your WhatsApp number. Neura Chat reads it. A question you have answered once before goes out in about a second. Anything that needs a person lands in your inbox, with everything you need to answer it. Nothing is missed.
+
+That inbox is one screen for every conversation. WhatsApp on the left, Instagram beside it. You can see what the customer bought before, what they asked last week, and what the bot already told them — so you never start from zero. Your team can work in it together.
+
+There are three ways to answer automatically, and you will use all three. The FAQ Bot handles the ten questions you are sick of typing: one keyword, one answer. The Chatbot is for anything with steps — take an order, book a slot, collect a name and a number. And the AI Assistant sits underneath both, reading your price list and your policies, answering everything the other two did not expect.
+
+To message people who have not written to you first, you use a template — WhatsApp approves the wording once, then you can send it to a thousand people at a time. Festive offers. Payment reminders. New stock. And when somebody replies, you have twenty-four hours to write back freely.
+
+Instagram works the same way. Somebody comments on your post, and the DM goes out by itself with the price list, the link, or the code. Connect it once, in one tap. Then watch what it did: how many came in, how many got an answer, and where it stopped.
+
+And the rest is already here. Invoices. Payment links. Appointments with reminders the day before. Shipping updates. Your catalogue. All of it in the same chat the customer was already using.
+
+Do not build everything at once. Connect your number, add six questions, and switch on one bot today. The rest can wait until that one is working.

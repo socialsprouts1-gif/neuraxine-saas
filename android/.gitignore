@@ -1,0 +1,14 @@
+# Build output
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.idsig
+
+# The signing key never goes in the repository. Anybody holding it and
+# its password can publish an update that phones will accept as ours.
+*.jks
+*.keystore
+keystore.properties
