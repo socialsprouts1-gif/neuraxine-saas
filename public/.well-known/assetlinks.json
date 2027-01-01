@@ -1,0 +1,18 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.neurachat.app",
+      "sha256_cert_fingerprints": [
+        "36:65:B5:49:90:6B:2B:EE:28:03:E8:86:93:17:00:85:CA:5B:36:00:C2:4B:99:49:AC:DC:FB:D8:1E:10:4E:B0",
+        "F2:C8:A9:C1:51:BC:40:F3:5D:5C:75:1B:83:16:33:BF:28:41:79:38:A2:54:05:94:67:22:25:AC:50:59:21:56",
+        "B8:76:F7:E2:6D:9D:C6:8B:70:31:27:39:F3:43:E0:B5:7A:0A:98:C6:12:08:7C:2E:13:94:93:2C:1C:10:B6:2A",
+        "91:9F:12:3B:AB:DE:74:49:E5:11:E6:5C:EB:19:41:8A:D3:F5:34:D5:BE:DF:66:2D:3C:48:1B:5A:C1:59:76:D7"
+      ]
+    }
+  }
+]

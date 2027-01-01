@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The top bar's colour (surface-1) and the page's (app-bg) from
+         src/app/globals.css, light and dark. -->
+    <color name="statusBar">#FDFDFD</color>
+    <color name="statusBarDark">#141814</color>
+    <color name="navigationBar">#E4E8D9</color>
+    <color name="navigationBarDark">#0B0E0B</color>
+    <!-- The logo's own backdrop. -->
+    <color name="splashBackground">#0A0A0F</color>
+    <color name="iconBackground">#0A0A0F</color>
+</resources>

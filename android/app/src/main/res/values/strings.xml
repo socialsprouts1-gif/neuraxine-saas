@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appName">Neura Chat</string>
+    <string name="launcherName">Neura Chat</string>
+    <!-- Signed in: the dashboard. Signed out: the site sends them to log in. -->
+    <string name="launchUrl" translatable="false">https://www.neurachat.in/overview</string>
+    <string name="providerAuthority" translatable="false">in.neurachat.app.fileprovider</string>
+    <string name="assetStatements" translatable="false">
+        [{
+            \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+            \"target\": {\"namespace\": \"web\", \"site\": \"https://www.neurachat.in\"}
+        }]
+    </string>
+</resources>

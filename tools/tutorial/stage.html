@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Neura Chat tutorial stage</title>
+<style>
+  /* The video, drawn in a browser.
+     Every pixel is a function of the frame number — no CSS transitions,
+     no CSS animations, no clock. The renderer sets a frame, screenshots,
+     sets the next one. That is what makes two runs identical and what
+     makes a 30fps file possible without recording anything in real time. */
+
+  @font-face {
+    font-family: "Space Grotesk";
+    src: url("fonts/space-grotesk.woff2") format("woff2");
+    font-weight: 300 700;
+    font-display: block;
+  }
+
+  :root {
+    --bg: #E4E8D9;
+    --card: #FDFDFD;
+    --ink: #0D110D;
+    --ink-2: #2A302A;
+    --accent: #50C34D;
+    --accent-ink: #1E7A2C;
+    --accent-strong: #45B043;
+    --soft: #DBF4D4;
+    --blue: #4E7FB5;
+    --line: rgba(13, 17, 13, 0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: var(--bg);
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+
+  /* A soft wash so the flat sage does not read as a screenshot of a
+     wall. Two blurred blobs, fixed — they never move, so they cost
+     nothing per frame. */
+  #wash { position: absolute; inset: 0; }
+  #wash::before, #wash::after {
+    content: ""; position: absolute; border-radius: 50%; filter: blur(120px);
+  }
+  #wash::before { width: 900px; height: 900px; left: -220px; top: -300px; background: rgba(80,195,77,0.20); }
+  #wash::after  { width: 1000px; height: 1000px; right: -260px; bottom: -380px; background: rgba(78,127,181,0.14); }
+
+  #grid {
+    position: absolute; inset: 0; opacity: 0.4;
+    background-image:
+      linear-gradient(rgba(13,17,13,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(13,17,13,0.035) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+
+  #scene { position: absolute; inset: 0; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    box-shadow: 0 24px 60px -24px rgba(13,17,13,0.22), 0 2px 6px rgba(13,17,13,0.04);
+  }
+  .dark { background: var(--ink); color: #fff; border-color: rgba(255,255,255,0.08); }
+  .accent { background: var(--accent); color: var(--ink); border-color: transparent; }
+
+  .h1 { font-size: 92px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.0; }
+  .h2 { font-size: 60px; font-weight: 700; letter-spacing: -0.028em; line-height: 1.06; }
+  .h3 { font-size: 38px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.12; }
+  .lead { font-size: 34px; font-weight: 400; line-height: 1.38; color: rgba(13,17,13,0.58); }
+  .body { font-size: 27px; font-weight: 400; line-height: 1.45; color: rgba(13,17,13,0.6); }
+  .kicker {
+    font-size: 20px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
+    color: rgba(13,17,13,0.4);
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 14px;
+    padding: 18px 30px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--line);
+    font-size: 27px; font-weight: 500;
+    box-shadow: 0 10px 24px -14px rgba(13,17,13,0.25);
+  }
+
+  .abs { position: absolute; }
+
+  /* The furniture that sits on every frame. */
+  #brand { position: absolute; left: 64px; bottom: 56px; display: flex; align-items: center; gap: 16px; }
+  #brand .mark {
+    width: 54px; height: 54px; border-radius: 50%;
+    background: var(--ink); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  #brand .name { font-size: 25px; font-weight: 600; letter-spacing: -0.01em; }
+
+  #chapter {
+    position: absolute; right: 64px; bottom: 60px;
+    font-size: 22px; font-weight: 500; color: rgba(13,17,13,0.38);
+  }
+
+  #progress { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--accent); }
+
+  /* Chat bubbles, used by several scenes. */
+  .bub {
+    max-width: 560px; padding: 20px 26px; border-radius: 24px;
+    font-size: 27px; line-height: 1.34; white-space: pre-wrap;
+  }
+  .bub.in  { background: #fff; color: var(--ink); border-bottom-left-radius: 8px; }
+  .bub.out { background: var(--accent); color: var(--ink); border-bottom-right-radius: 8px; }
+  .bub .t { display: block; font-size: 18px; margin-top: 8px; opacity: 0.45; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="wash"></div>
+  <div id="grid"></div>
+  <div id="scene"></div>
+  <div id="brand"><div class="mark">N</div><div class="name">Neura Chat</div></div>
+  <div id="chapter"></div>
+  <div id="progress"></div>
+</div>
+
+<script src="script.js"></script>
+<script>
+/* ------------------------------------------------------------------ math */
+const W = 1920, H = 1080;
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const back = (x) => { const c = 1.70158, c3 = c + 1; return 1 + c3 * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lin = (t, at, dur) => clamp01((t - at) / dur);
+const ease = (t, at, dur) => easeOut(lin(t, at, dur));
+const lerp = (a, b, x) => a + (b - a) * x;
+
+/** A fixed noise source, so the scattered dots land in the same places
+ *  on every render. Math.random() would make two runs differ. */
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+/* ------------------------------------------------------------------- dom */
+function E(tag, cls, style, html) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (style) Object.assign(node.style, style);
+  if (html != null) node.innerHTML = html;
+  return node;
+}
+
+/** Fade and rise. `k` is 0 (not yet) to 1 (fully arrived). */
+function rise(node, k, distance = 34) {
+  node.style.opacity = k;
+  node.style.transform = `translateY(${(1 - k) * distance}px)`;
+  return node;
+}
+
+/** Fade and grow, for things that should feel like they land. */
+function pop(node, k) {
+  node.style.opacity = clamp01(k * 1.6);
+  node.style.transform = `scale(${lerp(0.84, 1, back(k))})`;
+  return node;
+}
+
+/* ---------------------------------------------------------------- scenes */
+const S = {};
+
+/* 1 ------------------------------------------------------------ the title */
+S.title = (root, t, L) => {
+  const wrap = E("div", "abs", {
+    left: 0, top: 0, width: W + "px", height: H + "px",
+    display: "flex", flexDirection: "column", alignItems: "center",
+    justifyContent: "center", gap: "0px",
+  });
+
+  const badge = E("div", "", {
+    width: "132px", height: "132px", borderRadius: "50%", background: "var(--ink)",
+    color: "#fff", display: "flex", alignItems: "center", justifyContent: "center",
+    fontSize: "66px", fontWeight: "700", letterSpacing: "-0.03em", marginBottom: "46px",
+    boxShadow: "0 30px 70px -28px rgba(13,17,13,0.6)",
+  }, "N");
+  pop(badge, ease(t, 0.1, 0.9));
+
+  const title = E("div", "h1", { fontSize: "132px" }, "Neura Chat");
+  rise(title, ease(t, 0.5, 1.0), 44);
+
+  const sub = E("div", "lead", { marginTop: "28px", fontSize: "40px", textAlign: "center" }, L.sub);
+  rise(sub, ease(t, 1.0, 1.0));
+
+  const kick = E("div", "kicker", { marginTop: "54px" }, L.kicker);
+  rise(kick, ease(t, 1.7, 0.9), 18);
+
+  // A thin rule that draws itself under the kicker.
+  const rule = E("div", "", {
+    marginTop: "26px", height: "4px", borderRadius: "2px", background: "var(--accent)",
+    width: lerp(0, 220, easeInOut(lin(t, 1.9, 1.1))) + "px",
+  });
+
+  wrap.append(badge, title, sub, kick, rule);
+  root.append(wrap);
+};
+
+/* 2 ---------------------------------------------------------- the problem */
+S.problem = (root, t, L) => {
+  // Left: the phone filling up. Right: what that costs you.
+  const phone = E("div", "abs", {
+    left: "190px", top: "132px", width: "470px", height: "816px",
+    borderRadius: "56px", background: "var(--ink)", padding: "26px 20px",
+    boxShadow: "0 50px 90px -40px rgba(13,17,13,0.65)",
+  });
+  pop(phone, ease(t, 0.2, 0.8));
+
+  const screen = E("div", "", {
+    width: "100%", height: "100%", borderRadius: "38px",
+    background: "#111811", padding: "26px 22px", overflow: "hidden",
+    display: "flex", flexDirection: "column", gap: "16px",
+  });
+
+  const bar = E("div", "", {
+    display: "flex", justifyContent: "space-between", alignItems: "center",
+    color: "rgba(255,255,255,0.45)", fontSize: "19px", marginBottom: "6px",
+  }, "<span>11:41</span><span>WhatsApp</span>");
+  screen.append(bar);
+
+  L.bubbles.forEach((b, i) => {
+    const k = ease(t, 1.0 + i * 1.25, 0.55);
+    const node = E("div", "", {
+      alignSelf: "flex-start", maxWidth: "330px", padding: "16px 20px",
+      borderRadius: "20px", borderBottomLeftRadius: "7px", background: "#ffffff",
+      color: "var(--ink)", fontSize: "23px", lineHeight: "1.3",
+    }, b.text + '<span style="display:block;font-size:16px;opacity:0.4;margin-top:6px">' + b.at + "</span>");
+    rise(node, k, 18);
+    screen.append(node);
+  });
+
+  phone.append(screen);
+
+  const col = E("div", "abs", { left: "790px", top: "230px", width: "960px" });
+
+  const title = E("div", "h2", {}, L.title);
+  rise(title, ease(t, 0.1, 0.8));
+
+  const sub = E("div", "lead", { marginTop: "26px" }, L.sub);
+  rise(sub, ease(t, 0.5, 0.8));
+
+  // A counter that climbs as the bubbles land, so the pile has a number.
+  let seen = 0;
+  L.bubbles.forEach((b, i) => { if (t >= 1.0 + i * 1.25 + 0.3) seen += 1; });
+  const count = E("div", "card", {
+    marginTop: "64px", padding: "34px 44px", display: "inline-flex",
+    alignItems: "baseline", gap: "20px", borderRadius: "26px",
+  });
+  count.append(
+    E("span", "num", { fontSize: "84px", fontWeight: "700", letterSpacing: "-0.04em", color: "#C2410C" }, String(seen)),
+    E("span", "body", { fontSize: "30px" }, L.counter)
+  );
+  rise(count, ease(t, 1.2, 0.7), 20);
+
+  const punch = E("div", "h3", {
+    marginTop: "64px", color: "var(--ink)", maxWidth: "860px",
+    borderLeft: "5px solid var(--accent)", paddingLeft: "28px",
+  }, L.punch);
+  rise(punch, ease(t, 8.2, 1.0));
+
+  col.append(title, sub, count, punch);
+  root.append(phone, col);
+};
+
+/* 3 ------------------------------------------------------------- the flow */
+S.flow = (root, t, L) => {
+  const title = E("div", "h2", { position: "absolute", left: "160px", top: "118px", width: "1200px" }, L.title);
+  rise(title, ease(t, 0.05, 0.7));
+  root.append(title);
+
+  // Three boxes across, then two outcomes below.
+  const bx = [200, 760, 1320];
+  const by = 300, bw = 400, bh = 190;
+
+  bx.forEach((x, i) => {
+    const step = L.steps[i];
+    const box = E("div", i === 2 ? "card accent" : "card", {
+      position: "absolute", left: x + "px", top: by + "px", width: bw + "px", height: bh + "px",
+      padding: "34px 36px", display: "flex", flexDirection: "column", justifyContent: "center", gap: "12px",
+    });
+    box.append(
+      E("div", "h3", { fontSize: "36px" }, step.label),
+      E("div", "body", { fontSize: "25px", color: i === 2 ? "rgba(13,17,13,0.68)" : undefined }, step.detail)
+    );
+    rise(box, ease(t, 0.7 + i * 0.6, 0.6), 26);
+    root.append(box);
+
+    if (i < 2) {
+      const x0 = x + bw, x1 = bx[i + 1];
+      const line = E("div", "abs", {
+        left: x0 + "px", top: by + bh / 2 - 2 + "px", height: "4px", borderRadius: "2px",
+        background: "rgba(13,17,13,0.14)",
+        width: lerp(0, x1 - x0, easeInOut(lin(t, 1.2 + i * 0.6, 0.6))) + "px",
+      });
+      root.append(line);
+    }
+  });
+
+  // The message itself, travelling. It makes two trips: the first ends in
+  // an instant answer, the second in a person.
+  const trips = [[4.0, 2.0], [12.4, 2.0]];
+  trips.forEach(([at, dur]) => {
+    const k = lin(t, at, dur);
+    if (k <= 0 || k >= 1) return;
+    const path = easeInOut(k);
+    const x = lerp(bx[0] + bw / 2, bx[2] + bw / 2, path);
+    const dot = E("div", "abs", {
+      left: x - 15 + "px", top: by + bh / 2 - 15 + "px", width: "30px", height: "30px",
+      borderRadius: "50%", background: "var(--accent-strong)",
+      boxShadow: "0 0 0 10px rgba(80,195,77,0.22), 0 6px 18px rgba(13,17,13,0.25)",
+    });
+    root.append(dot);
+  });
+
+  // Two outcomes.
+  const outs = [
+    { d: L.outA, x: 200, lit: 6.2, dim: 11.6 },
+    { d: L.outB, x: 1010, lit: 14.6, dim: 99 },
+  ];
+  outs.forEach((o, i) => {
+    const live = t >= o.lit && t < o.dim;
+    const card = E("div", "card", {
+      position: "absolute", left: o.x + "px", top: "640px", width: "710px", height: "250px",
+      padding: "40px 44px", display: "flex", flexDirection: "column", gap: "14px",
+      borderColor: live ? "rgba(80,195,77,0.6)" : "var(--line)",
+      boxShadow: live
+        ? "0 30px 70px -26px rgba(30,122,44,0.4), 0 0 0 4px rgba(80,195,77,0.14)"
+        : "0 24px 60px -24px rgba(13,17,13,0.18)",
+    });
+    card.append(
+      E("div", "h3", { fontSize: "38px", color: live ? "var(--accent-ink)" : "var(--ink)" }, o.d.label),
+      E("div", "body", { fontSize: "26px" }, o.d.detail)
+    );
+    const k = ease(t, 3.0 + i * 0.3, 0.7);
+    card.style.opacity = k * (live || t < o.lit ? 1 : 0.42);
+    card.style.transform = `translateY(${(1 - k) * 26}px) scale(${live ? 1.015 : 1})`;
+    root.append(card);
+
+    // The connector from the decision box down to this outcome.
+    const fromX = bx[2] + bw / 2, toX = o.x + 355;
+    const drawn = easeInOut(lin(t, 2.9, 0.8));
+    const seg = E("div", "abs", {
+      left: Math.min(fromX, toX) + "px", top: "560px", height: "4px",
+      width: Math.abs(toX - fromX) * drawn + "px", background: "rgba(13,17,13,0.12)",
+      transformOrigin: toX < fromX ? "right center" : "left center",
+    });
+    if (toX < fromX) seg.style.left = fromX - Math.abs(toX - fromX) * drawn + "px";
+    const drop = E("div", "abs", {
+      left: toX - 2 + "px", top: "564px", width: "4px",
+      height: 76 * drawn + "px", background: "rgba(13,17,13,0.12)",
+    });
+    const up = E("div", "abs", {
+      left: fromX - 2 + "px", top: "490px", width: "4px",
+      height: 70 * easeInOut(lin(t, 2.7, 0.6)) + "px", background: "rgba(13,17,13,0.12)",
+    });
+    root.append(up, seg, drop);
+  });
+
+  // The speed badge, over the instant path only.
+  const badgeK = ease(t, 6.6, 0.5) * (1 - lin(t, 11.4, 0.5));
+  if (badgeK > 0.01) {
+    const badge = E("div", "pill", {
+      position: "absolute", left: "200px", top: "556px",
+      background: "var(--ink)", color: "#fff", border: "none", fontSize: "25px", fontWeight: "600",
+    }, "⚡  " + L.badge);
+    pop(badge, badgeK);
+    root.append(badge);
+  }
+
+  const punch = E("div", "h3", {
+    position: "absolute", left: "200px", top: "948px", fontSize: "34px",
+    color: "var(--accent-ink)",
+  }, L.punch);
+  rise(punch, ease(t, 18.0, 0.9), 20);
+  root.append(punch);
+};
+
+/* 4 ------------------------------------------------------------ the inbox */
+S.inbox = (root, t, L) => {
+  const title = E("div", "h2", { position: "absolute", left: "160px", top: "110px", width: "1300px" }, L.title);
+  rise(title, ease(t, 0.05, 0.7));
+  root.append(title);
+
+  const win = E("div", "card", {
+    position: "absolute", left: "260px", top: "268px", width: "1400px", height: "650px",
+    padding: "0", overflow: "hidden", display: "flex",
+  });
+  pop(win, ease(t, 0.6, 0.8));
+
+  // The conversation list.
+  const list = E("div", "", {
+    width: "520px", borderRight: "1px solid var(--line)", padding: "24px 0",
+    background: "rgba(13,17,13,0.015)",
+  });
+  L.threads.forEach((th, i) => {
+    const row = E("div", "", {
+      padding: "20px 28px", display: "flex", gap: "18px", alignItems: "center",
+      background: i === 0 ? "rgba(80,195,77,0.10)" : "transparent",
+      borderLeft: i === 0 ? "4px solid var(--accent)" : "4px solid transparent",
+    });
+    const av = E("div", "", {
+      width: "54px", height: "54px", borderRadius: "50%", flexShrink: "0",
+      background: th.chan === "ig" ? "linear-gradient(135deg,#F9A03F,#D6336C)" : "#25D366",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      color: "#fff", fontWeight: "700", fontSize: "23px",
+    }, th.name.replace("@", "").charAt(0).toUpperCase());
+    const txt = E("div", "", { minWidth: "0", flex: "1" });
+    txt.append(
+      E("div", "", { fontSize: "25px", fontWeight: "600", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, th.name),
+      E("div", "", { fontSize: "21px", color: "rgba(13,17,13,0.45)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: "4px" }, th.last)
+    );
+    row.append(av, txt);
+    if (th.unread) {
+      row.append(E("div", "num", {
+        minWidth: "32px", height: "32px", borderRadius: "16px", background: "var(--accent)",
+        color: "var(--ink)", fontSize: "19px", fontWeight: "700",
+        display: "flex", alignItems: "center", justifyContent: "center", padding: "0 10px",
+      }, String(th.unread)));
+    }
+    rise(row, ease(t, 1.3 + i * 0.22, 0.5), 14);
+    list.append(row);
+  });
+
+  // The open thread.
+  const thread = E("div", "", { flex: "1", padding: "36px 40px", display: "flex", flexDirection: "column", gap: "20px" });
+  const head = E("div", "", {
+    display: "flex", alignItems: "center", gap: "14px", paddingBottom: "22px",
+    borderBottom: "1px solid var(--line)", marginBottom: "6px",
+  });
+  head.append(
+    E("div", "", { fontSize: "27px", fontWeight: "600" }, L.threads[0].name),
+    E("div", "pill", { padding: "7px 16px", fontSize: "18px", boxShadow: "none", background: "var(--soft)", border: "none", color: "var(--accent-ink)", fontWeight: "600" }, "WhatsApp")
+  );
+  rise(head, ease(t, 2.0, 0.5), 10);
+  thread.append(head);
+
+  const msgs = [
+    { side: "in", text: L.threads[0].last, at: 3.2 },
+    { side: "out", text: L.reply, at: 4.2 },
+    { side: "in", text: L.followUp, at: 5.2 },
+  ];
+  msgs.forEach((m) => {
+    const b = E("div", "bub " + m.side, {
+      alignSelf: m.side === "in" ? "flex-start" : "flex-end",
+      maxWidth: "520px", fontSize: "25px", padding: "18px 24px",
+      background: m.side === "in" ? "rgba(13,17,13,0.04)" : "var(--accent)",
+    }, m.text);
+    rise(b, ease(t, m.at, 0.45), 14);
+    thread.append(b);
+  });
+
+  win.append(list, thread);
+  root.append(win);
+
+  // The four things worth saying about it, one at a time.
+  const noteAt = [7.0, 10.6, 14.2, 17.8];
+  L.notes.forEach((note, i) => {
+    const show = ease(t, noteAt[i], 0.5) * (1 - lin(t, noteAt[i] + 3.3, 0.45));
+    if (show <= 0.01) return;
+    const chip = E("div", "pill", {
+      position: "absolute", right: "160px", top: "128px", fontSize: "30px",
+      fontWeight: "600", background: "var(--ink)", color: "#fff", border: "none",
+    });
+    chip.append(E("span", "", { color: "var(--accent)" }, "●"), document.createTextNode(note));
+    chip.style.opacity = show;
+    chip.style.transform = `translateY(${(1 - show) * 16}px)`;
+    root.append(chip);
+  });
+};
+
+/* 5 ------------------------------------------------------------- the bots */
+S.bots = (root, t, L) => {
+  const title = E("div", "h2", { position: "absolute", left: "160px", top: "104px" }, L.title);
+  rise(title, ease(t, 0.05, 0.7));
+  const sub = E("div", "lead", { position: "absolute", left: "160px", top: "196px" }, L.sub);
+  rise(sub, ease(t, 0.4, 0.7));
+  root.append(title, sub);
+
+  // Each card has its turn: it lifts, the other two step back.
+  const focus = [[3.4, 12.0], [12.0, 20.6], [20.6, 29.4]];
+
+  L.cards.forEach((c, i) => {
+    const live = t >= focus[i][0] && t < focus[i][1];
+    const anyLive = t >= focus[0][0] && t < focus[2][1];
+    const dim = anyLive && !live;
+
+    const card = E("div", "card", {
+      position: "absolute", left: 160 + i * 546 + "px", top: "300px",
+      width: "506px", height: "520px", padding: "44px 42px",
+      display: "flex", flexDirection: "column", gap: "18px",
+      borderColor: live ? "rgba(80,195,77,0.55)" : "var(--line)",
+      boxShadow: live
+        ? "0 40px 80px -30px rgba(30,122,44,0.45), 0 0 0 4px rgba(80,195,77,0.13)"
+        : "0 24px 60px -24px rgba(13,17,13,0.18)",
+    });
+
+    const n = E("div", "", {
+      width: "60px", height: "60px", borderRadius: "18px", flexShrink: "0",
+      background: live ? "var(--accent)" : "var(--soft)", color: "var(--ink)",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      fontSize: "27px", fontWeight: "700",
+    }, String(i + 1));
+
+    card.append(
+      n,
+      E("div", "h3", { fontSize: "40px", marginTop: "10px" }, c.name),
+      E("div", "", { fontSize: "27px", fontWeight: "600", color: "var(--accent-ink)" }, c.line),
+      E("div", "body", { fontSize: "25px" }, c.detail)
+    );
+
+    // The example exchange, which only the card in focus shows.
+    const exK = ease(t, focus[i][0] + 1.4, 0.6) * (1 - lin(t, focus[i][1] - 0.6, 0.5));
+    const ex = E("div", "", { marginTop: "auto", display: "flex", flexDirection: "column", gap: "12px" });
+    ex.append(
+      E("div", "", {
+        alignSelf: "flex-start", maxWidth: "100%", padding: "14px 20px", borderRadius: "18px",
+        borderBottomLeftRadius: "6px", background: "rgba(13,17,13,0.05)", fontSize: "23px",
+      }, c.example[0]),
+      E("div", "", {
+        alignSelf: "flex-end", maxWidth: "100%", padding: "14px 20px", borderRadius: "18px",
+        borderBottomRightRadius: "6px", background: "var(--accent)", fontSize: "23px", textAlign: "right",
+      }, c.example[1])
+    );
+    ex.style.opacity = clamp01(exK);
+    ex.style.transform = `translateY(${(1 - clamp01(exK)) * 14}px)`;
+    card.append(ex);
+
+    const k = ease(t, 0.9 + i * 0.34, 0.7);
+    card.style.opacity = k * (dim ? 0.44 : 1);
+    card.style.transform = `translateY(${(1 - k) * 30}px) scale(${live ? 1.028 : dim ? 0.975 : 1})`;
+    root.append(card);
+  });
+};
+
+/* 6 -------------------------------------------------- broadcasts and rules */
+S.broadcast = (root, t, L) => {
+  const title = E("div", "h2", { position: "absolute", left: "160px", top: "108px", width: "1400px" }, L.title);
+  rise(title, ease(t, 0.05, 0.7));
+  root.append(title);
+
+  // The template slides left once it has been approved, to make room for
+  // the thousand people it is about to go to.
+  const slide = easeInOut(lin(t, 5.0, 1.0));
+  const tpl = E("div", "card", {
+    position: "absolute", left: lerp(640, 160, slide) + "px", top: "286px",
+    width: lerp(640, 520, slide) + "px", padding: "38px 40px",
+    display: "flex", flexDirection: "column", gap: "20px",
+  });
+  pop(tpl, ease(t, 0.8, 0.7));
+  tpl.append(
+    E("div", "kicker", {}, L.template.head),
+    E("div", "", { fontSize: "27px", lineHeight: "1.45", whiteSpace: "pre-wrap" }, L.template.body)
+  );
+  const stamp = E("div", "pill", {
+    alignSelf: "flex-start", background: "var(--soft)", border: "none", color: "var(--accent-ink)",
+    fontWeight: "700", fontSize: "23px", padding: "12px 22px", boxShadow: "none",
+  }, "✓&nbsp; " + L.template.stamp);
+  pop(stamp, ease(t, 2.6, 0.6));
+  tpl.append(stamp);
+  root.append(tpl);
+
+  // A thousand people, as a scatter of dots that fills in.
+  const bloom = lin(t, 5.4, 3.0);
+  if (bloom > 0) {
+    const field = E("div", "abs", { left: "780px", top: "300px", width: "980px", height: "380px" });
+    // A grid with the edge taken off it. Pure scatter reads as noise;
+    // a bare grid reads as a chart. People are somewhere in between.
+    const r = rng(7);
+    const cols = 20, rows = 8;
+    for (let i = 0; i < cols * rows; i += 1) {
+      const cx = (i % cols) * 50 + 6, cy = Math.floor(i / cols) * 46 + 6;
+      const x = cx + (r() - 0.5) * 26, y = cy + (r() - 0.5) * 24, delay = r();
+      const k = clamp01((bloom - delay * 0.72) / 0.28);
+      if (k <= 0) { r(); continue; }
+      const size = 13 + r() * 7;
+      field.append(E("div", "abs", {
+        left: x + "px", top: y + "px", width: size + "px", height: size + "px",
+        borderRadius: "50%", background: i % 5 === 0 ? "var(--accent-strong)" : "rgba(13,17,13,0.22)",
+        opacity: k, transform: `scale(${lerp(0.3, 1, easeOut(k))})`,
+      }));
+    }
+    root.append(field);
+
+    const count = E("div", "h3", {
+      position: "absolute", left: "780px", top: "700px", fontSize: "44px", fontWeight: "700",
+    }, L.fanout);
+    rise(count, ease(t, 7.6, 0.6), 18);
+    root.append(count);
+  }
+
+  // What people actually send.
+  const row = E("div", "abs", { left: "160px", top: "772px", display: "flex", gap: "18px", flexWrap: "wrap", width: "1120px" });
+  L.uses.forEach((u, i) => {
+    const chip = E("div", "pill", { fontSize: "25px", padding: "14px 26px" }, u);
+    rise(chip, ease(t, 9.6 + i * 0.4, 0.5), 16);
+    row.append(chip);
+  });
+  root.append(row);
+
+  // The one rule everybody trips on.
+  const rule = E("div", "card dark", {
+    position: "absolute", left: "1360px", top: "688px", width: "400px", padding: "34px 38px",
+    display: "flex", flexDirection: "column", gap: "12px",
+  });
+  rule.append(
+    E("div", "", { fontSize: "56px", fontWeight: "700", letterSpacing: "-0.03em", color: "var(--accent)" }, L.rule),
+    E("div", "", { fontSize: "23px", lineHeight: "1.4", color: "rgba(255,255,255,0.68)" }, L.ruleDetail)
+  );
+  rise(rule, ease(t, 14.4, 0.8), 26);
+  root.append(rule);
+};
+
+/* 7 --------------------------------------------------------- the instagram */
+S.instagram = (root, t, L) => {
+  const title = E("div", "h2", { position: "absolute", left: "160px", top: "108px", width: "1300px" }, L.title);
+  rise(title, ease(t, 0.05, 0.7));
+  root.append(title);
+
+  // The post and the comment under it.
+  const post = E("div", "card", {
+    position: "absolute", left: "200px", top: "268px", width: "520px", padding: "0", overflow: "hidden",
+  });
+  pop(post, ease(t, 0.8, 0.7));
+  post.append(E("div", "", {
+    height: "280px", background: "linear-gradient(135deg,#F9A03F,#D6336C 55%,#8B5CF6)",
+  }));
+  const comment = E("div", "", { padding: "26px 30px", display: "flex", gap: "16px", alignItems: "center" });
+  comment.append(
+    E("div", "", {
+      width: "46px", height: "46px", borderRadius: "50%", background: "rgba(13,17,13,0.1)",
+      display: "flex", alignItems: "center", justifyContent: "center", fontSize: "20px", fontWeight: "700",
+    }, "R"),
+    E("div", "", {},
+      '<div style="font-size:22px;font-weight:600">' + L.comment.user + "</div>" +
+      '<div style="font-size:25px;margin-top:4px">' + L.comment.text + "</div>")
+  );
+  rise(comment, ease(t, 2.4, 0.5), 14);
+  post.append(comment);
+  root.append(post);
+
+  // The arrow, drawing itself across.
+  const arrowK = easeInOut(lin(t, 3.6, 0.7));
+  if (arrowK > 0) {
+    root.append(E("div", "abs", {
+      left: "760px", top: "470px", height: "5px", borderRadius: "3px",
+      width: 240 * arrowK + "px", background: "var(--accent)",
+    }));
+    if (arrowK > 0.85) {
+      root.append(E("div", "abs", {
+        left: "992px", top: "456px", width: "0", height: "0",
+        borderTop: "16px solid transparent", borderBottom: "16px solid transparent",
+        borderLeft: "22px solid var(--accent)",
+      }));
+    }
+  }
+
+  // The DM that goes out by itself.
+  const dm = E("div", "card dark", {
+    position: "absolute", left: "1060px", top: "320px", width: "600px", padding: "36px 38px",
+    display: "flex", flexDirection: "column", gap: "20px",
+  });
+  pop(dm, ease(t, 4.3, 0.6));
+  dm.append(
+    E("div", "kicker", { color: "rgba(255,255,255,0.45)" }, "Instagram DM"),
+    E("div", "", {
+      padding: "22px 26px", borderRadius: "22px", borderBottomRightRadius: "8px",
+      background: "var(--accent)", color: "var(--ink)", fontSize: "26px",
+      lineHeight: "1.4", whiteSpace: "pre-wrap",
+    }, L.dm)
+  );
+  root.append(dm);
+
+  const tap = E("div", "pill", {
+    position: "absolute", left: "1060px", top: "600px", fontSize: "27px", fontWeight: "600",
+    background: "var(--accent)", border: "none",
+  }, "⚡&nbsp; " + L.connect);
+  pop(tap, ease(t, 7.4, 0.6));
+  root.append(tap);
+
+  // And what it did, afterwards.
+  const stats = E("div", "abs", { left: "200px", top: "770px", display: "flex", gap: "24px" });
+  L.stats.forEach((s, i) => {
+    const tile = E("div", i === 0 ? "card accent" : "card", {
+      width: "300px", padding: "32px 34px", display: "flex", flexDirection: "column", gap: "8px",
+    });
+    tile.append(
+      E("div", "kicker", { color: i === 0 ? "rgba(13,17,13,0.55)" : undefined }, s.label),
+      E("div", "num", { fontSize: "62px", fontWeight: "700", letterSpacing: "-0.04em" }, s.value)
+    );
+    rise(tile, ease(t, 11.0 + i * 0.45, 0.6), 24);
+    stats.append(tile);
+  });
+  root.append(stats);
+};
+
+/* 8 ------------------------------------------------------- everything else */
+S.more = (root, t, L) => {
+  const title = E("div", "h2", { position: "absolute", left: "160px", top: "214px", width: "1600px" }, L.title);
+  rise(title, ease(t, 0.05, 0.7));
+  const sub = E("div", "lead", { position: "absolute", left: "160px", top: "320px", width: "1300px" }, L.sub);
+  rise(sub, ease(t, 0.5, 0.7));
+  root.append(title, sub);
+
+  const grid = E("div", "abs", {
+    left: "160px", top: "476px", width: "1600px",
+    display: "flex", flexWrap: "wrap", gap: "24px",
+  });
+  L.pills.forEach((pill, i) => {
+    const chip = E("div", "pill", { fontSize: "32px", padding: "24px 38px", fontWeight: "500" });
+    chip.append(
+      E("span", "", {
+        width: "12px", height: "12px", borderRadius: "50%", background: "var(--accent)", display: "inline-block",
+      }),
+      document.createTextNode(pill)
+    );
+    const k = ease(t, 1.4 + i * 0.42, 0.55);
+    chip.style.opacity = k;
+    chip.style.transform = `translateY(${(1 - k) * 22}px) scale(${lerp(0.94, 1, k)})`;
+    grid.append(chip);
+  });
+  root.append(grid);
+};
+
+/* 9 ------------------------------------------------------------- the close */
+S.close = (root, t, L) => {
+  const wrap = E("div", "abs", {
+    left: 0, top: 0, width: W + "px", height: H + "px",
+    display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+  });
+
+  const title = E("div", "h1", { fontSize: "104px" }, L.title);
+  rise(title, ease(t, 0.3, 0.9), 40);
+  wrap.append(title);
+
+  const steps = E("div", "", { display: "flex", gap: "22px", marginTop: "64px" });
+  L.steps.forEach((s, i) => {
+    const chip = E("div", "card", {
+      padding: "28px 38px", display: "flex", alignItems: "center", gap: "18px",
+      fontSize: "30px", fontWeight: "500", borderRadius: "22px",
+    });
+    chip.append(
+      E("span", "", {
+        width: "44px", height: "44px", borderRadius: "50%", background: "var(--accent)",
+        flexShrink: "0", display: "flex", alignItems: "center", justifyContent: "center",
+        fontSize: "22px", fontWeight: "700",
+      }, String(i + 1)),
+      document.createTextNode(s)
+    );
+    rise(chip, ease(t, 1.3 + i * 0.5, 0.6), 24);
+    steps.append(chip);
+  });
+  wrap.append(steps);
+
+  const sub = E("div", "lead", { marginTop: "54px", textAlign: "center" }, L.sub);
+  rise(sub, ease(t, 3.4, 0.8));
+  wrap.append(sub);
+
+  const url = E("div", "", {
+    marginTop: "66px", fontSize: "46px", fontWeight: "700", letterSpacing: "-0.02em",
+    color: "var(--accent-ink)",
+  }, L.url);
+  rise(url, ease(t, 4.8, 0.8), 22);
+  wrap.append(url);
+
+  root.append(wrap);
+};
+
+/* ----------------------------------------------------------------- driver */
+const sceneEl = document.getElementById("scene");
+const progressEl = document.getElementById("progress");
+const brandEl = document.getElementById("brand");
+const chapterEl = document.getElementById("chapter");
+
+/**
+ * The dip between one scene and the next, as one multiplier.
+ *
+ * Out faster than in, and both short: the two fades run one after the
+ * other rather than over each other, so a half-second each way is nearly
+ * a second of looking at the wallpaper. Long enough to feel like a
+ * chapter break, short enough not to feel like a fault.
+ */
+function edgeFade(t, dur) {
+  return Math.min(1, clamp01(t / 0.3), clamp01((dur - t) / 0.24));
+}
+
+function render(frame, lang) {
+  const time = frame / FPS;
+  const scene = SCENES.find((s) => time >= s.start && time < s.end) || SCENES[SCENES.length - 1];
+  const local = time - scene.start;
+  const copy = scene[lang] || scene.en;
+
+  sceneEl.replaceChildren();
+  const fade = edgeFade(local, scene.end - scene.start);
+  sceneEl.style.opacity = fade;
+  sceneEl.style.transform = `translateY(${(1 - fade) * 10}px)`;
+
+  S[scene.id](sceneEl, local, copy);
+
+  progressEl.style.width = (time / DURATION) * W + "px";
+  chapterEl.textContent = scene.chapter;
+
+  // The opening and closing cards carry the mark themselves, centred.
+  // A second one in the corner is the same logo twice on one frame.
+  const bare = scene.id === "title";
+  brandEl.style.opacity = bare ? 0 : 1;
+  chapterEl.style.opacity = bare || scene.id === "close" ? 0 : 0.9;
+}
+
+window.__setFrame = (frame, lang) => { render(frame, lang || "en"); return true; };
+window.__ready = document.fonts.ready.then(() => true);
+render(0, "en");
+</script>
+</body>
+</html>

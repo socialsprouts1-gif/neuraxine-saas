@@ -4,104 +4,82 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ShoppingCart,
-  Heart,
   GraduationCap,
   Home,
   Building2,
-  Users,
-  Briefcase,
   Stethoscope,
 } from "lucide-react";
+import Link from "next/link";
+import { DEFAULT_TRIAL_DAYS } from "@/lib/trial";
+import {
+  DEFAULT_LANDING,
+  splitLines,
+  splitNumbers,
+  withDays,
+  type UseCasesContent,
+} from "@/lib/landing-content";
 
-const useCases = [
+const LOOKS = [
   {
     id: "ecommerce",
     icon: ShoppingCart,
-    label: "Ecommerce",
-    color: "#00FF87",
-    title: "Automate Your Entire Store on WhatsApp",
-    desc: "Send order confirmations, abandoned cart recovery messages, delivery updates, and product recommendations automatically.",
-    metrics: [
-      { value: "45%", label: "Cart Recovery Rate" },
-      { value: "3x", label: "Repeat Purchases" },
-      { value: "90%", label: "Support Automated" },
-    ],
-    flows: ["Order Confirmation", "Abandoned Cart", "Delivery Tracking", "Review Requests", "Upsell Campaigns"],
+    color: "#7C3AED",
   },
   {
     id: "coaching",
     icon: GraduationCap,
-    label: "Coaches",
-    color: "#00D4FF",
-    title: "Scale Your Coaching Business 10x",
-    desc: "Automate lead qualification, free session bookings, follow-up sequences, and course delivery through WhatsApp.",
-    metrics: [
-      { value: "10x", label: "Lead Capacity" },
-      { value: "80%", label: "Show-up Rate" },
-      { value: "60%", label: "Booking Automation" },
-    ],
-    flows: ["Lead Qualification", "Free Session Booking", "Course Drip", "Payment Follow-up", "Community Onboarding"],
+    color: "#2563EB",
   },
   {
     id: "healthcare",
     icon: Stethoscope,
-    label: "Healthcare",
-    color: "#A855F7",
-    title: "Streamline Patient Communication",
-    desc: "Appointment reminders, post-visit follow-ups, prescription reminders, and patient support — fully automated.",
-    metrics: [
-      { value: "70%", label: "No-Show Reduction" },
-      { value: "95%", label: "Reminder Delivery" },
-      { value: "50%", label: "Admin Time Saved" },
-    ],
-    flows: ["Appointment Reminders", "Prescription Alerts", "Follow-up Care", "Lab Results", "Health Tips"],
+    color: "#C026D3",
   },
   {
     id: "realestate",
     icon: Home,
-    label: "Real Estate",
-    color: "#F59E0B",
-    title: "Convert More Property Leads",
-    desc: "AI qualifies buyer/seller leads, schedules viewings, sends property matches, and nurtures prospects to close.",
-    metrics: [
-      { value: "35%", label: "More Viewings" },
-      { value: "4x", label: "Lead Response Speed" },
-      { value: "55%", label: "Lead Qualification" },
-    ],
-    flows: ["Lead Qualification", "Property Matches", "Viewing Scheduling", "Price Updates", "Contract Follow-up"],
+    color: "#B45309",
   },
   {
     id: "agencies",
     icon: Building2,
-    label: "Agencies",
-    color: "#EC4899",
-    title: "Manage All Clients on One Platform",
-    desc: "White-label WhatsFlow for your clients. Create separate workspaces, manage billing, and scale your agency revenue.",
-    metrics: [
-      { value: "Unlimited", label: "Client Workspaces" },
-      { value: "100%", label: "White-labeled" },
-      { value: "5x", label: "Agency Revenue" },
-    ],
-    flows: ["Client Workspaces", "White Label", "Reseller Billing", "API Access", "Team Management"],
+    color: "#DB2777",
   },
   {
     id: "education",
     icon: GraduationCap,
-    label: "Education",
-    color: "#00FF87",
-    title: "Keep Students Engaged & Informed",
-    desc: "Admission follow-ups, class reminders, assignment notifications, and parent communication — automated via WhatsApp.",
-    metrics: [
-      { value: "85%", label: "Enrollment Rate" },
-      { value: "90%", label: "Parent Engagement" },
-      { value: "40%", label: "Admin Time Saved" },
-    ],
-    flows: ["Admission Follow-up", "Class Reminders", "Fee Reminders", "Results Notification", "Parent Updates"],
+    color: "#7C3AED",
   },
 ];
 
-export default function UseCases() {
-  const [active, setActive] = useState(useCases[0]);
+// The icon and colour by what the tab is called, so a tab renamed or
+// removed does not hand its look to the one after it.
+const KEYWORDS: Array<[RegExp, string]> = [
+  [/shop|store|commerce|retail|cloth|fashion/i, "ecommerce"],
+  [/coach|course|trainer|consult/i, "coaching"],
+  [/health|clinic|doctor|hospital|dental|care/i, "healthcare"],
+  [/real.?estate|property|home|builder/i, "realestate"],
+  [/agenc|reseller|partner/i, "agencies"],
+  [/educat|school|college|student|class/i, "education"],
+];
+
+function lookFor(tab: string, index: number) {
+  const match = KEYWORDS.find(([pattern]) => pattern.test(tab));
+  return (match && LOOKS.find((look) => look.id === match[1])) || LOOKS[index % LOOKS.length];
+}
+
+export default function UseCases({
+  trialDays = DEFAULT_TRIAL_DAYS,
+  content = DEFAULT_LANDING.useCases,
+}: {
+  trialDays?: number;
+  content?: UseCasesContent;
+}) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  if (!content.show || content.items.length === 0) return null;
+
+  const cases = content.items.map((item, i) => ({ ...item, ...lookFor(item.tab, i), key: i }));
+  const active = cases[Math.min(activeIndex, cases.length - 1)];
 
   return (
     <section id="use-cases" className="relative py-28">
@@ -116,31 +94,31 @@ export default function UseCases() {
           transition={{ duration: 0.6 }}
           className="text-center space-y-4 mb-14"
         >
-          <span className="section-badge">Use Cases</span>
+          {content.badge && <span className="section-badge">{content.badge}</span>}
           <h2 className="text-4xl md:text-5xl font-bold">
-            Built for every{" "}
-            <span className="gradient-text-green">industry</span>
+            {content.title}{" "}
+            <span className="gradient-text-green">{content.titleAccent}</span>
           </h2>
-          <p className="text-lg text-white/60 max-w-xl mx-auto">
-            WhatsFlow AI adapts to your business type with pre-built flows and industry-specific templates.
-          </p>
+          {content.subtitle && (
+            <p className="text-lg text-white/60 max-w-xl mx-auto">{content.subtitle}</p>
+          )}
         </motion.div>
 
         {/* Tabs */}
         <div className="flex flex-wrap justify-center gap-2 mb-12">
-          {useCases.map((uc) => (
+          {cases.map((uc) => (
             <motion.button
-              key={uc.id}
+              key={uc.key}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={() => setActive(uc)}
+              onClick={() => setActiveIndex(uc.key)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
-                active.id === uc.id
+                active.key === uc.key
                   ? "border"
                   : "bg-white/5 border border-white/10 text-white/60 hover:text-white hover:bg-white/8"
               }`}
               style={
-                active.id === uc.id
+                active.key === uc.key
                   ? {
                       background: `${uc.color}15`,
                       color: uc.color,
@@ -151,7 +129,7 @@ export default function UseCases() {
               }
             >
               <uc.icon className="w-4 h-4" />
-              {uc.label}
+              {uc.tab}
             </motion.button>
           ))}
         </div>
@@ -159,7 +137,7 @@ export default function UseCases() {
         {/* Active content */}
         <AnimatePresence mode="wait">
           <motion.div
-            key={active.id}
+            key={active.key}
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
@@ -169,13 +147,13 @@ export default function UseCases() {
             {/* Left */}
             <div className="space-y-6">
               <h3 className="text-3xl font-bold">{active.title}</h3>
-              <p className="text-white/60 leading-relaxed">{active.desc}</p>
+              <p className="text-white/60 leading-relaxed">{active.text}</p>
 
               {/* Metrics */}
               <div className="grid grid-cols-3 gap-4">
-                {active.metrics.map((m) => (
+                {splitNumbers(active.numbers).slice(0, 3).map((m, i) => (
                   <div
-                    key={m.label}
+                    key={`${i}-${m.label}`}
                     className="glass-card p-4 text-center"
                     style={{ borderColor: `${active.color}20` }}
                   >
@@ -190,19 +168,19 @@ export default function UseCases() {
                 ))}
               </div>
 
-              <a href="/auth/register" className="btn-primary inline-flex">
-                Start Free Trial
-              </a>
+              <Link href="/auth/register" data-track="usecases:trial" className="btn-primary inline-flex">
+                {withDays(content.buttonLabel, trialDays)}
+              </Link>
             </div>
 
             {/* Right — flows */}
             <div className="glass-card p-6 space-y-3">
               <div className="text-sm text-white/50 mb-4 font-medium uppercase tracking-wider">
-                Pre-built Automation Flows
+                {content.listTitle}
               </div>
-              {active.flows.map((flow, i) => (
+              {splitLines(active.steps).map((flow, i) => (
                 <motion.div
-                  key={flow}
+                  key={`${i}-${flow}`}
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.06 }}

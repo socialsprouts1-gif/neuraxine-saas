@@ -1,0 +1,1 @@
+Do not build everything at once. Connect your number, add six questions, and switch on one bot today. The rest can wait until that one is working.
